@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PJO-14105: LADS Future Experience Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif; background: #f5f7fa; padding: 20px; color: #2c3e50; }
+        .container { max-width: 1600px; margin: 0 auto; }
+        .header { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .header h1 { font-size: 28px; margin-bottom: 10px; color: #1a202c; }
+        .header .initiative-key { color: #0052cc; font-weight: 600; font-size: 14px; margin-bottom: 8px; }
+        .header .description { color: #64748b; line-height: 1.6; margin-top: 15px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .stat-card .label { font-size: 14px; color: #64748b; margin-bottom: 8px; }
+        .stat-card .value { font-size: 32px; font-weight: 700; color: #1a202c; }
+        .section { background: white; padding: 24px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 30px; }
+        .section h2 { font-size: 20px; margin-bottom: 20px; color: #1a202c; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        
+        /* Release Timeline Styles */
+        .release-timeline { margin-top: 20px; }
+        .release-phase { margin-bottom: 30px; padding: 20px; background: linear-gradient(135deg, #f8fafc 0%, #ffffff 100%); border-radius: 12px; border-left: 6px solid #3b82f6; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .release-phase-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #e2e8f0; }
+        .release-phase-title { font-size: 18px; font-weight: 700; color: #1a202c; }
+        .release-date { font-size: 15px; color: #ffffff; font-weight: 700; background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); padding: 8px 16px; border-radius: 20px; box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3); }
+        .release-epics { display: grid; gap: 15px; }
+        .release-epic-item { background: white; padding: 18px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border: 1px solid #e2e8f0; transition: transform 0.2s, box-shadow 0.2s; }
+        .release-epic-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .release-epic-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .release-epic-key { font-size: 12px; font-weight: 600; color: #0052cc; text-decoration: none; }
+        .release-epic-key:hover { text-decoration: underline; }
+        .release-epic-title { font-size: 15px; font-weight: 600; color: #1a202c; margin-top: 4px; line-height: 1.4; }
+        .release-epic-meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+        .release-epic-target { display: inline-flex; align-items: center; gap: 6px; background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); color: #ffffff; padding: 6px 14px; border-radius: 16px; font-size: 13px; font-weight: 700; box-shadow: 0 2px 4px rgba(245, 158, 11, 0.3); }
+        .release-epic-target::before { content: "🎯"; font-size: 14px; }
+        
+        /* Epic Card Styles */
+        .epic-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); border-left: 4px solid #cbd5e0; }
+        .epic-card.status-implementation { border-left-color: #3b82f6; }
+        .epic-card.status-new { border-left-color: #94a3b8; }
+        .epic-key { font-size: 13px; font-weight: 600; color: #0052cc; margin-bottom: 8px; text-decoration: none; display: inline-block; }
+        .epic-key:hover { text-decoration: underline; cursor: pointer; }
+        .epic-title { font-size: 16px; font-weight: 600; color: #1a202c; margin-bottom: 12px; line-height: 1.4; }
+        .epic-meta { display: flex; gap: 15px; flex-wrap: wrap; font-size: 13px; color: #64748b; }
+        .status-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; }
+        .status-implementation { background: #dbeafe; color: #1e40af; }
+        .status-new { background: #f1f5f9; color: #475569; }
+        .status-closed { background: #dcfce7; color: #166534; }
+        .status-active { background: #dbeafe; color: #1e40af; }
+        .priority-badge { display: inline-block; padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+        .priority-highest { background: #fee2e2; color: #991b1b; }
+        .priority-high { background: #fed7aa; color: #9a3412; }
+        .priority-medium { background: #fef3c7; color: #92400e; }
+        .priority-unprioritised { background: #f1f5f9; color: #64748b; }
+        .assignee { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+        .assignee img { width: 24px; height: 24px; border-radius: 50%; }
+        .assignee-name { font-size: 12px; color: #475569; }
+        .updated { font-size: 11px; color: #94a3b8; margin-top: 8px; }
+        .due-date { font-size: 12px; color: #64748b; margin-top: 8px; display: flex; align-items: center; gap: 6px; }
+        .due-date.overdue { color: #ef4444; font-weight: 600; }
+        .due-date.upcoming { color: #f59e0b; font-weight: 600; }
+        .progress-container { margin-top: 12px; }
+        .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: #64748b; margin-bottom: 6px; }
+        .progress-bar-bg { width: 100%; height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%); border-radius: 4px; transition: width 0.3s ease; }
+        .progress-bar-fill.good { background: linear-gradient(90deg, #10b981 0%, #059669 100%); }
+        .progress-bar-fill.warning { background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%); }
+        .progress-bar-fill.not-started { background: linear-gradient(90deg, #94a3b8 0%, #64748b 100%); }
+        
+        /* Sprint Table Styles */
+        .sprint-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .sprint-table th { background: #f8fafc; padding: 12px; text-align: left; font-weight: 600; font-size: 13px; color: #475569; border-bottom: 2px solid #e2e8f0; }
+        .sprint-table td { padding: 12px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+        .sprint-table tr:hover { background: #f8fafc; }
+        
+        /* Team Header with Toggle */
+        .team-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        .team-header-title { font-size: 18px; font-weight: 600; }
+        .team-header-toggle { display: flex; align-items: center; gap: 10px; }
+        
+        /* Team Members Section */
+        .team-members { background: #f8fafc; padding: 15px 20px; border-radius: 8px; margin-bottom: 20px; }
+        .team-members-title { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 10px; }
+        .team-members-list { display: flex; flex-wrap: wrap; gap: 8px; }
+        .team-member { background: white; padding: 6px 12px; border-radius: 6px; font-size: 12px; color: #475569; border: 1px solid #e2e8f0; }
+        .team-member-role { color: #94a3b8; font-size: 11px; }
+        
+        .velocity-indicator { display: inline-flex; align-items: center; gap: 6px; }
+        .velocity-good { color: #059669; font-weight: 600; }
+        .story-count { font-weight: 600; color: #1a202c; }
+        .velocity-chart-container { margin-top: 30px; padding: 20px; background: #f8fafc; border-radius: 8px; }
+        .velocity-chart-title { font-size: 16px; font-weight: 600; color: #1a202c; margin-bottom: 15px; }
+        .chart-wrapper { position: relative; height: 300px; }
+        
+        /* Toggle Switch Styles */
+        .toggle-switch { position: relative; display: inline-block; width: 60px; height: 30px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.3); transition: .4s; border-radius: 30px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .toggle-slider { background-color: rgba(255,255,255,0.5); }
+        input:checked + .toggle-slider:before { transform: translateX(30px); }
+        .view-label { font-size: 13px; color: white; font-weight: 500; }
+        .view-label.active { font-weight: 700; }
+        
+        /* Accordion Styles */
+        .accordion { background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 30px; overflow: hidden; }
+        .accordion-header { padding: 20px 24px; cursor: pointer; transition: background 0.2s; }
+        .accordion-header:hover { background: #f8fafc; }
+        .accordion-header-content { display: flex; justify-content: space-between; align-items: flex-start; }
+        .accordion-title-section { flex: 1; }
+        .accordion-title { font-size: 18px; font-weight: 600; color: #1a202c; margin-bottom: 12px; }
+        .accordion-icon { font-size: 20px; color: #64748b; transition: transform 0.3s; margin-left: 20px; }
+        .accordion-icon.open { transform: rotate(180deg); }
+        .accordion-content { max-height: 0; overflow: hidden; transition: max-height 0.3s ease-out; }
+        .accordion-content.open { max-height: 8000px; transition: max-height 0.5s ease-in; }
+        .accordion-body { padding: 0 24px 24px 24px; }
+        
+        /* Overall Progress Bar - Full Width */
+        .overall-progress-bar { width: 100%; margin-top: 12px; }
+        
+        /* Table view switching */
+        .table-view { display: none; }
+        .table-view.active { display: block; }
+        
+        /* Quality & Defect Section */
+        .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
+        .metric-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .metric-title { font-size: 16px; font-weight: 600; color: #1a202c; margin-bottom: 15px; }
+        .metric-value { font-size: 32px; font-weight: 700; color: #3b82f6; margin-bottom: 8px; }
+        .metric-label { font-size: 13px; color: #64748b; }
+        
+        /* Bug Analysis Filters */
+        .bug-filters { display: flex; gap: 20px; margin-bottom: 25px; flex-wrap: wrap; }
+        .filter-group { flex: 1; min-width: 200px; }
+        .filter-label { font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 8px; display: block; }
+        .filter-select { width: 100%; padding: 10px 12px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #1a202c; background: white; cursor: pointer; transition: border-color 0.2s; }
+        .filter-select:hover { border-color: #3b82f6; }
+        .filter-select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1); }
+        
+        /* Donut Charts Layout */
+        .donut-charts-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 30px; margin-top: 20px; }
+        .donut-chart-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .donut-chart-title { font-size: 18px; font-weight: 600; color: #1a202c; margin-bottom: 20px; text-align: center; }
+        .donut-chart-wrapper { position: relative; height: 350px; margin-bottom: 15px; }
+        .donut-center-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; }
+        .donut-center-value { font-size: 36px; font-weight: 700; color: #1a202c; }
+        .donut-center-label { font-size: 13px; color: #64748b; margin-top: 4px; }
+        .empty-state { text-align: center; padding: 60px 20px; color: #94a3b8; }
+        .empty-state-icon { font-size: 48px; margin-bottom: 15px; }
+        .empty-state-text { font-size: 16px; font-weight: 500; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="initiative-key">PJO-14105 • Initiative • In Progress</div>
+            <h1>LADS Future Experience: Visual Refresh (World Cup)</h1>
+            <div class="description">
+                <strong>Phase 1: Visual Refresh - World Cup Tactical - May 2026</strong><br><br>
+                Deliver a visual uplift to Ladbrokes.com with an elevated visual identity that resonates with target customers, 
+                embodying 'Ladisfaction', ahead of World Cup 2026.
+            </div>
+            <div style="margin-top: 20px; display: flex; justify-content: space-between; align-items: center;">
+                <div style="font-size: 13px; color: #64748b;">
+                    <strong>Last refreshed:</strong> <span id="lastRefreshed">Loading...</span><br>
+                    <span style="font-size: 11px; font-style: italic;">Note: Data is static. Refresh reloads the page with current hardcoded values.</span>
+                </div>
+                <button onclick="location.reload()" title="Reloads the page (data is not dynamically fetched from Jira)" style="padding: 10px 20px; background: #3b82f6; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 600; transition: background 0.2s;">
+                    🔄 Refresh Data
+                </button>
+            </div>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-card"><div class="label">Total User Stories</div><div class="value">116</div></div>
+            <div class="stat-card"><div class="label">Completed</div><div class="value">46</div></div>
+            <div class="stat-card"><div class="label">In Progress</div><div class="value">24</div></div>
+            <div class="stat-card"><div class="label">To Do</div><div class="value">46</div></div>
+            <div class="stat-card"><div class="label">Progress</div><div class="value">40%</div></div>
+        </div>
+        
+        <!-- Accordion for Overall Initiative Progress -->
+        <div class="accordion">
+            <div class="accordion-header" onclick="toggleAccordion()">
+                <div class="accordion-header-content">
+                    <div class="accordion-title-section">
+                        <div class="accordion-title">Overall Initiative Progress</div>
+                        <div class="overall-progress-bar">
+                            <div class="progress-label">
+                                <span>46 of 116 user stories completed across all epics (11 epics total)</span>
+                                <span>40%</span>
+                            </div>
+                            <div class="progress-bar-bg">
+                                <div class="progress-bar-fill warning" style="width: 40%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="accordion-icon" id="accordionIcon">▼</span>
+                </div>
+            </div>
+            <div class="accordion-content" id="accordionContent">
+                <div class="accordion-body">
+
+                    <h2 style="font-size: 20px; margin-bottom: 20px; color: #1a202c; border-bottom: 3px solid #3b82f6; padding-bottom: 12px;">  Release Timeline & Epic Progress</h2>
+                    <div style="background: #eff6ff; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #3b82f6;">
+                        <strong style="color: #1e40af;">Release Focus:</strong> <span style="color: #475569;">Track epic delivery progress against target release dates. Each release represents a critical milestone in the World Cup 2026 tactical delivery.</span>
+                    </div>
+                    
+                    <div class="release-timeline">
+                        <!-- Release 1 -->
+                        <div class="release-phase">
+                            <div class="release-phase-header">
+                                <div class="release-phase-title">🚀 Release 1: Foundation & Core Components</div>
+                                <div class="release-date">Target: 1st - 15th April 2026</div>
+                            </div>
+                            <div class="release-epics">
+                                <!-- Epic 1 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-25331" target="_blank" class="release-epic-key">PJO-25331</a>
+                                            <div class="release-epic-title">Foundation: underlying theme set up and config</div>
+                                        </div>
+                                        <span class="status-badge status-implementation">Implementation</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 1st - 15th Apr 2026</span>
+                                        <span class="priority-badge priority-high">High</span>
+                                        <span style="color: #64748b;">Assignee: Stefan Gart</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>85% (11/13 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 85%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 3 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-26857" target="_blank" class="release-epic-key">PJO-26857</a>
+                                            <div class="release-epic-title">Implement new design theme for Header, Nav, Page background & icons</div>
+                                        </div>
+                                        <span class="status-badge status-implementation">Implementation</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 1st - 15th Apr 2026</span>
+                                        <span class="priority-badge priority-highest">Highest</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>47% (9/19 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill warning" style="width: 47%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 5 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-27158" target="_blank" class="release-epic-key">PJO-27158</a>
+                                            <div class="release-epic-title">Implementation new skin for Buttons, Pills, Tabs, Segmented Controls and Badges</div>
+                                        </div>
+                                        <span class="status-badge status-implementation">Implementation</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 1st - 15th Apr 2026</span>
+                                        <span class="priority-badge priority-high">High</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>20% (2/10 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill warning" style="width: 20%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 6 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-27151" target="_blank" class="release-epic-key">PJO-27151</a>
+                                            <div class="release-epic-title">Implementation of New Typography changes across Ladbrokes</div>
+                                        </div>
+                                        <span class="status-badge status-implementation">Implementation</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 1st - 15th Apr 2026</span>
+                                        <span class="priority-badge priority-high">High</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>0% (0/5 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill not-started" style="width: 0%"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Release 2 -->
+                        <div class="release-phase">
+                            <div class="release-phase-header">
+                                <div class="release-phase-title">🎨 Release 2: Visual Components & Cards</div>
+                                <div class="release-date">Target: 15th Apr - 13th May 2026</div>
+                            </div>
+                            <div class="release-epics">
+                                <!-- Epic 4 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-26861" target="_blank" class="release-epic-key">PJO-26861</a>
+                                            <div class="release-epic-title">Implement new design theme for Cards and rounded elements</div>
+                                        </div>
+                                        <span class="status-badge status-implementation">Implementation</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 15th - 29th Apr 2026</span>
+                                        <span class="priority-badge priority-highest">Highest</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>25% (6/24 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill warning" style="width: 25%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 2 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/FFW-14833" target="_blank" class="release-epic-key">FFW-14833</a>
+                                            <div class="release-epic-title">[FFW][Web] LADS Future Experience: Visual Refresh</div>
+                                        </div>
+                                        <span class="status-badge status-implementation">Implementation</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 15th - 29th Apr 2026</span>
+                                        <span class="priority-badge priority-high">High</span>
+                                        <span style="color: #64748b;">Assignee: Stefan Gart</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>43% (18/42 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill warning" style="width: 43%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 7 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-27159" target="_blank" class="release-epic-key">PJO-27159</a>
+                                            <div class="release-epic-title">Alignment of existing components with DICE</div>
+                                        </div>
+                                        <span class="status-badge status-new">New</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 29th Apr - 13th May 2026</span>
+                                        <span class="priority-badge priority-high">High</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>0% (0/2 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill not-started" style="width: 0%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 9 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-27160" target="_blank" class="release-epic-key">PJO-27160</a>
+                                            <div class="release-epic-title">Implement new design theme - apply foundational changes across all products</div>
+                                        </div>
+                                        <span class="status-badge status-new">New</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 29th Apr - 13th May 2026</span>
+                                        <span class="priority-badge priority-medium">Medium</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>No tickets yet</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill not-started" style="width: 0%"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Release 3 -->
+                        <div class="release-phase">
+                            <div class="release-phase-header">
+                                <div class="release-phase-title">🎮 Release 3: Gaming & Product Specific</div>
+                                <div class="release-date">Target: 13th - 27th May 2026</div>
+                            </div>
+                            <div class="release-epics">
+                                <!-- Epic 10 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/PJO-27161" target="_blank" class="release-epic-key">PJO-27161</a>
+                                            <div class="release-epic-title">GM: Implement new design theme for In-game, Search and other gaming areas</div>
+                                        </div>
+                                        <span class="status-badge status-new">New</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 13th - 27th May 2026</span>
+                                        <span class="priority-badge priority-medium">Medium</span>
+                                        <span style="color: #64748b;">Assignee: Chaitanya Uppalapati</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>No tickets yet</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill not-started" style="width: 0%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 11 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/GAMP-16715" target="_blank" class="release-epic-key">GAMP-16715</a>
+                                            <div class="release-epic-title">Gaming Product - LADS Future Experience: Visual Refresh</div>
+                                        </div>
+                                        <span class="status-badge status-new">New</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 13th - 27th May 2026</span>
+                                        <span class="priority-badge priority-unprioritised">Unprioritised</span>
+                                        <span style="color: #64748b;">Assignee: Unassigned</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>No tickets yet</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill not-started" style="width: 0%"></div></div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Epic 8 -->
+                                <div class="release-epic-item">
+                                    <div class="release-epic-header">
+                                        <div>
+                                            <a href="https://jira-enterprise.corp.entaingroup.com/browse/FFW-22977" target="_blank" class="release-epic-key">FFW-22977</a>
+                                            <div class="release-epic-title">[FFW] Lads Future experience</div>
+                                        </div>
+                                        <span class="status-badge status-new">New</span>
+                                    </div>
+                                    <div class="release-epic-meta">
+                                        <span class="release-epic-target">Target: 13th - 27th May 2026</span>
+                                        <span class="priority-badge priority-high">High</span>
+                                        <span style="color: #64748b;">Assignee: Victor Camargos Gomes</span>
+                                    </div>
+                                    <div class="progress-container">
+                                        <div class="progress-label"><span>Progress</span><span>0% (0/1 done)</span></div>
+                                        <div class="progress-bar-bg"><div class="progress-bar-fill not-started" style="width: 0%"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sprint Performance Section - Nextgen Lads -->
+        <div class="section">
+            <h2>📊 Sprint Performance - Team: Nextgen Lads</h2>
+            <p style="color: #64748b; margin-bottom: 20px;">Monitor sprint-by-sprint delivery metrics including story completion, velocity trends, and team capacity utilization to track progress and identify improvement opportunities.</p>
+            
+            <!-- Team Header with Toggle -->
+            <div class="team-header">
+                <div class="team-header-title">Nextgen Lads Board (ID: 14601)</div>
+                <div class="team-header-toggle">
+                    <span class="view-label active" id="nextgenStoriesLabel">User Stories</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="nextgenToggle" onchange="toggleNextgenView()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="view-label" id="nextgenPointsLabel">Story Points</span>
+                </div>
+            </div>
+            
+            <!-- Team Members -->
+            <div class="team-members">
+                <div class="team-members-title">👥 Team Members</div>
+                <div class="team-members-list">
+                    <div class="team-member">Chai Yerragolla <span class="team-member-role">• Product Manager</span></div>
+                    <div class="team-member">Stefan Gart <span class="team-member-role">• Engineering Manager</span></div>
+                    <div class="team-member">Shalini Voorai <span class="team-member-role">• Agile Lead</span></div>
+                    <div class="team-member">Girish Ingle <span class="team-member-role">• Tech Lead SE (Zensar)</span></div>
+                    <div class="team-member">Akshay Madhav Bartakke <span class="team-member-role">• SDE III (Zensar)</span></div>
+                    <div class="team-member">Radhika Kalla <span class="team-member-role">• SDE II (Zensar)</span></div>
+                    <div class="team-member">Ajay Dharam <span class="team-member-role">• SDE II (Zensar)</span></div>
+                    <div class="team-member">Rakesh Babu G <span class="team-member-role">• SDET II (Zensar)</span></div>
+                    <div class="team-member">Prashant Bhagwandin Gupta <span class="team-member-role">• SDET III (Zensar)</span></div>
+                </div>
+            </div>
+
+            <!-- User Stories View -->
+            <div class="table-view active" id="nextgenStoriesView">
+                <table class="sprint-table">
+                    <thead>
+                        <tr>
+                            <th>Sprint Name</th>
+                            <th>Status</th>
+                            <th>Duration</th>
+                            <th>Total Stories</th>
+                            <th>Completed</th>
+                            <th>In Progress</th>
+                            <th>To Do</th>
+                            <th>Completion %</th>
+                            <th>Velocity (Stories)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Nextgen Lads Sprint 4</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Feb 18 - Mar 3, 2026</td>
+                            <td class="story-count">5</td>
+                            <td class="story-count">5</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 100%"></div></div>100%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 5 stories</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Nextgen Lads Sprint 5</strong></td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                            <td>Mar 4 - Mar 17, 2026</td>
+                            <td class="story-count">11</td>
+                            <td class="story-count">0</td>
+                            <td>4</td>
+                            <td>7</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%"></div></div>0%</td>
+                            <td><span class="velocity-indicator">⏳ In Progress</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Story Points View -->
+            <div class="table-view" id="nextgenPointsView">
+                <table class="sprint-table">
+                    <thead>
+                        <tr>
+                            <th>Sprint Name</th>
+                            <th>Status</th>
+                            <th>Duration</th>
+                            <th>Total Story Points</th>
+                            <th>Completed</th>
+                            <th>In Progress</th>
+                            <th>To Do</th>
+                            <th>Completion %</th>
+                            <th>Velocity (SP)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>Nextgen Lads Sprint 4</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Feb 18 - Mar 3, 2026</td>
+                            <td class="story-count">17</td>
+                            <td class="story-count">17</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 100%"></div></div>100%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 17 SP</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Nextgen Lads Sprint 5</strong></td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                            <td>Mar 4 - Mar 17, 2026</td>
+                            <td class="story-count">29</td>
+                            <td class="story-count">0</td>
+                            <td>11</td>
+                            <td>18</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%"></div></div>0%</td>
+                            <td><span class="velocity-indicator">⏳ In Progress</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Velocity Chart for Nextgen Lads -->
+            <div class="velocity-chart-container">
+                <div class="velocity-chart-title">📈 Velocity Chart - Nextgen Lads</div>
+                <div class="chart-wrapper">
+                    <canvas id="nextgenVelocityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Sprint Performance Section - PJO Team -->
+        <div class="section">
+            <h2>📊 Sprint Performance - Team: PJO>Lads Design Refresh Dev</h2>
+            <p style="color: #64748b; margin-bottom: 20px;">Monitor sprint-by-sprint delivery metrics including story completion, velocity trends, and team capacity utilization to track progress and identify improvement opportunities.</p>
+            
+            <!-- Team Header with Toggle -->
+            <div class="team-header">
+                <div class="team-header-title">PJO>Lads Design Refresh Dev Board (ID: 13061)</div>
+                <div class="team-header-toggle">
+                    <span class="view-label active" id="pjoStoriesLabel">User Stories</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="pjoToggle" onchange="togglePJOView()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="view-label" id="pjoPointsLabel">Story Points</span>
+                </div>
+            </div>
+            
+            <!-- Team Members -->
+            <div class="team-members">
+                <div class="team-members-title">👥 Team Members</div>
+                <div class="team-members-list">
+                    <div class="team-member">Chaitanya Uppalapati <span class="team-member-role">• Product Manager</span></div>
+                    <div class="team-member">Stefan Gart <span class="team-member-role">• Engineering Manager</span></div>
+                    <div class="team-member">Shalini Voorai <span class="team-member-role">• Agile Lead</span></div>
+                    <div class="team-member">Beesu Sagar <span class="team-member-role">• Product Designer</span></div>
+                    <div class="team-member">Bhawna Makde <span class="team-member-role">• SDET III (Zensar)</span></div>
+                    <div class="team-member">Daivat Dharmik <span class="team-member-role">• SDE II (Zensar)</span></div>
+                    <div class="team-member">Gundla Sateesh <span class="team-member-role">• SDE II</span></div>
+                    <div class="team-member">Harika Motla <span class="team-member-role">• SDET I (Zensar)</span></div>
+                    <div class="team-member">Hemant Yadav <span class="team-member-role">• SDE I (Zensar)</span></div>
+                    <div class="team-member">Nilam Pal <span class="team-member-role">• SDE III (Zensar)</span></div>
+                    <div class="team-member">Sandeep Kumar Maurya <span class="team-member-role">• Tech Lead SE (Zensar)</span></div>
+                    <div class="team-member">Swetha Parupati <span class="team-member-role">• SDE II</span></div>
+                </div>
+            </div>
+
+            <!-- User Stories View -->
+            <div class="table-view active" id="pjoStoriesView">
+                <table class="sprint-table">
+                    <thead>
+                        <tr>
+                            <th>Sprint Name</th>
+                            <th>Status</th>
+                            <th>Duration</th>
+                            <th>Total Stories</th>
+                            <th>Completed</th>
+                            <th>In Progress</th>
+                            <th>To Do</th>
+                            <th>Completion %</th>
+                            <th>Velocity (Stories)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 2</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Jan 21 - Feb 3, 2026</td>
+                            <td class="story-count">12</td>
+                            <td class="story-count">12</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 100%"></div></div>100%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 12 stories</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 3</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Feb 4 - Feb 17, 2026</td>
+                            <td class="story-count">12</td>
+                            <td class="story-count">11</td>
+                            <td>1</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 92%"></div></div>92%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 11 stories</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 4</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Feb 18 - Mar 3, 2026</td>
+                            <td class="story-count">13</td>
+                            <td class="story-count">11</td>
+                            <td>2</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 85%"></div></div>85%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 11 stories</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 5</strong></td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                            <td>Mar 4 - Mar 17, 2026</td>
+                            <td class="story-count">15</td>
+                            <td class="story-count">0</td>
+                            <td>10</td>
+                            <td>5</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%"></div></div>0%</td>
+                            <td><span class="velocity-indicator">⏳ In Progress</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Story Points View -->
+            <div class="table-view" id="pjoPointsView">
+                <table class="sprint-table">
+                    <thead>
+                        <tr>
+                            <th>Sprint Name</th>
+                            <th>Status</th>
+                            <th>Duration</th>
+                            <th>Total Story Points</th>
+                            <th>Completed</th>
+                            <th>In Progress</th>
+                            <th>To Do</th>
+                            <th>Completion %</th>
+                            <th>Velocity (SP)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 2</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Jan 21 - Feb 3, 2026</td>
+                            <td class="story-count">44</td>
+                            <td class="story-count">44</td>
+                            <td>0</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 100%"></div></div>100%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 44 SP</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 3</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Feb 4 - Feb 17, 2026</td>
+                            <td class="story-count">35</td>
+                            <td class="story-count">32</td>
+                            <td>3</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 91%"></div></div>91%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 32 SP</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 4</strong></td>
+                            <td><span class="status-badge status-closed">Closed</span></td>
+                            <td>Feb 18 - Mar 3, 2026</td>
+                            <td class="story-count">37</td>
+                            <td class="story-count">31</td>
+                            <td>6</td>
+                            <td>0</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill good" style="width: 84%"></div></div>84%</td>
+                            <td><span class="velocity-indicator velocity-good">🔥 31 SP</span></td>
+                        </tr>
+                        <tr>
+                            <td><strong>PJO Lads Refresh Dev Sprint 5</strong></td>
+                            <td><span class="status-badge status-active">Active</span></td>
+                            <td>Mar 4 - Mar 17, 2026</td>
+                            <td class="story-count">41</td>
+                            <td class="story-count">0</td>
+                            <td>30</td>
+                            <td>11</td>
+                            <td><div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 0%"></div></div>0%</td>
+                            <td><span class="velocity-indicator">⏳ In Progress</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Velocity Chart for PJO Team -->
+            <div class="velocity-chart-container">
+                <div class="velocity-chart-title">📈 Velocity Chart - PJO>Lads Design Refresh Dev</div>
+                <div class="chart-wrapper">
+                    <canvas id="pjoVelocityChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quality & Defect Section -->
+        <div class="section">
+            <h2>🐛 Quality & Defects - Bug Analysis</h2>
+            <p style="color: #64748b; margin-bottom: 20px;">Track bug distribution by status and severity to identify workflow bottlenecks, quality risks, and areas requiring immediate attention across sprints and teams.</p>
+            
+            <!-- Filters -->
+            <div class="bug-filters">
+                <div class="filter-group">
+                    <label class="filter-label" for="bugTeamFilter">Team</label>
+                    <select id="bugTeamFilter" class="filter-select" onchange="updateBugSprintOptions(); updateBugCharts();">
+                        <option value="all">All Teams</option>
+                        <option value="pjo">PJO>Lads Design Refresh Dev</option>
+                        <option value="nextgen">Nextgen Lads</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="bugSprintFilter">Sprint</label>
+                    <select id="bugSprintFilter" class="filter-select" onchange="updateBugCharts()">
+                        <option value="all">All Sprints</option>
+                        <option value="pjo-sprint2" data-team="pjo">PJO Sprint 2 (Closed)</option>
+                        <option value="pjo-sprint3" data-team="pjo">PJO Sprint 3 (Closed)</option>
+                        <option value="pjo-sprint4" data-team="pjo">PJO Sprint 4 (Closed)</option>
+                        <option value="pjo-sprint5" data-team="pjo">PJO Sprint 5 (Active)</option>
+                        <option value="nextgen-sprint4" data-team="nextgen">Nextgen Sprint 4 (Closed)</option>
+                        <option value="nextgen-sprint5" data-team="nextgen">Nextgen Sprint 5 (Active)</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Donut Charts -->
+            <div class="donut-charts-container">
+                <!-- Chart 1: Bug Status Distribution -->
+                <div class="donut-chart-card">
+                    <div class="donut-chart-title">Bug Status Distribution</div>
+                    <div class="donut-chart-wrapper">
+                        <canvas id="bugStatusChart"></canvas>
+                        <div class="donut-center-text" id="statusCenterText">
+                            <div class="donut-center-value">0</div>
+                            <div class="donut-center-label">Total Bugs</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Chart 2: Bug Severity Distribution -->
+                <div class="donut-chart-card">
+                    <div class="donut-chart-title">Bug Severity Distribution</div>
+                    <div class="donut-chart-wrapper">
+                        <canvas id="bugSeverityChart"></canvas>
+                        <div class="donut-center-text" id="severityCenterText">
+                            <div class="donut-center-value">0</div>
+                            <div class="donut-center-label">Total Bugs</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sprint Workload Distribution -->
+        <div class="section">
+            <h2>⚖️ Sprint Workload Distribution</h2>
+            <p style="color: #64748b; margin-bottom: 20px;">Visualize how work is distributed across team members to identify workload balance, delivery concentration risk, and potential bottlenecks.</p>
+            
+            <!-- Workload Filters -->
+            <div class="bug-filters">
+                <div class="filter-group">
+                    <label class="filter-label" for="workloadTeamFilter">Team</label>
+                    <select id="workloadTeamFilter" class="filter-select" onchange="updateWorkloadSprintOptions(); updateWorkloadChart();">
+                        <option value="all">All Teams</option>
+                        <option value="pjo" selected>PJO>Lads Design Refresh Dev</option>
+                        <option value="nextgen">Nextgen Lads</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="workloadSprintFilter">Sprint</label>
+                    <select id="workloadSprintFilter" class="filter-select" onchange="updateWorkloadChart()">
+                        <option value="all">All Sprints</option>
+                        <option value="pjo-sprint2" data-team="pjo">PJO Sprint 2 (Closed)</option>
+                        <option value="pjo-sprint3" data-team="pjo">PJO Sprint 3 (Closed)</option>
+                        <option value="pjo-sprint4" data-team="pjo">PJO Sprint 4 (Closed)</option>
+                        <option value="pjo-sprint5" data-team="pjo" selected>PJO Sprint 5 (Active)</option>
+                        <option value="nextgen-sprint4" data-team="nextgen">Nextgen Sprint 4 (Closed)</option>
+                        <option value="nextgen-sprint5" data-team="nextgen">Nextgen Sprint 5 (Active)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label" for="workloadMetricToggle">Metric</label>
+                    <select id="workloadMetricToggle" class="filter-select" onchange="updateWorkloadChart()">
+                        <option value="points" selected>Story Points</option>
+                        <option value="count">User Stories</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Workload Chart -->
+            <div class="donut-chart-card">
+                <div class="donut-chart-title" id="workloadChartTitle">Sprint Workload by Assignee</div>
+                <div class="donut-chart-wrapper">
+                    <canvas id="workloadChart"></canvas>
+                    <div class="donut-center-text" id="workloadCenterText">
+                        <div class="donut-center-value" id="workloadCenterValue">-</div>
+                        <div class="donut-center-label" id="workloadCenterLabel">Total</div>
+                    </div>
+                </div>
+                <div id="workloadEmptyState" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">📊</div>
+                    <div class="empty-state-text">No assigned work found for selected filters</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set last refreshed time
+        document.getElementById('lastRefreshed').textContent = new Date().toLocaleString('en-GB', {
+            day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
+        });
+
+        // Accordion Toggle Function
+        function toggleAccordion() {
+            const content = document.getElementById('accordionContent');
+            const icon = document.getElementById('accordionIcon');
+            
+            if (content.classList.contains('open')) {
+                content.classList.remove('open');
+                icon.classList.remove('open');
+            } else {
+                content.classList.add('open');
+                icon.classList.add('open');
+            }
+        }
+
+        // Nextgen Toggle Function
+        let nextgenChart;
+        let nextgenCurrentView = 'stories';
+
+        function toggleNextgenView() {
+            const toggle = document.getElementById('nextgenToggle');
+            const storiesView = document.getElementById('nextgenStoriesView');
+            const pointsView = document.getElementById('nextgenPointsView');
+            const storiesLabel = document.getElementById('nextgenStoriesLabel');
+            const pointsLabel = document.getElementById('nextgenPointsLabel');
+            
+            if (toggle.checked) {
+                storiesView.classList.remove('active');
+                pointsView.classList.add('active');
+                storiesLabel.classList.remove('active');
+                pointsLabel.classList.add('active');
+                nextgenCurrentView = 'points';
+            } else {
+                storiesView.classList.add('active');
+                pointsView.classList.remove('active');
+                storiesLabel.classList.add('active');
+                pointsLabel.classList.remove('active');
+                nextgenCurrentView = 'stories';
+            }
+            
+            updateNextgenChart();
+        }
+
+        // PJO Toggle Function
+        let pjoChart;
+        let pjoCurrentView = 'stories';
+
+        function togglePJOView() {
+            const toggle = document.getElementById('pjoToggle');
+            const storiesView = document.getElementById('pjoStoriesView');
+            const pointsView = document.getElementById('pjoPointsView');
+            const storiesLabel = document.getElementById('pjoStoriesLabel');
+            const pointsLabel = document.getElementById('pjoPointsLabel');
+            
+            if (toggle.checked) {
+                storiesView.classList.remove('active');
+                pointsView.classList.add('active');
+                storiesLabel.classList.remove('active');
+                pointsLabel.classList.add('active');
+                pjoCurrentView = 'points';
+            } else {
+                storiesView.classList.add('active');
+                pointsView.classList.remove('active');
+                storiesLabel.classList.add('active');
+                pointsLabel.classList.remove('active');
+                pjoCurrentView = 'stories';
+            }
+            
+            updatePJOChart();
+        }
+
+        // Nextgen Chart Data
+        const nextgenData = {
+            stories: {
+                labels: ['Sprint 4', 'Sprint 5'],
+                commitment: [5, 11],
+                completed: [5, 0],
+                avgVelocity: 5,
+                avgLabel: 'Avg: 5 stories'
+            },
+            points: {
+                labels: ['Sprint 4', 'Sprint 5'],
+                commitment: [17, 29],
+                completed: [17, 0],
+                avgVelocity: 17,
+                avgLabel: 'Avg: 17 SP'
+            }
+        };
+
+        // PJO Chart Data
+        const pjoData = {
+            stories: {
+                labels: ['Sprint 2', 'Sprint 3', 'Sprint 4', 'Sprint 5'],
+                commitment: [12, 12, 13, 15],
+                completed: [12, 11, 11, 0],
+                avgVelocity: 11.33,
+                avgLabel: 'Avg: 11.33 stories'
+            },
+            points: {
+                labels: ['Sprint 2', 'Sprint 3', 'Sprint 4', 'Sprint 5'],
+                commitment: [44, 35, 37, 41],
+                completed: [44, 32, 31, 0],
+                avgVelocity: 35.67,
+                avgLabel: 'Avg: 35.67 SP'
+            }
+        };
+
+        // Create Nextgen Chart
+        function createNextgenChart() {
+            const ctx = document.getElementById('nextgenVelocityChart').getContext('2d');
+            const data = nextgenData[nextgenCurrentView];
+            
+            nextgenChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Commitment',
+                            data: data.commitment,
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 2,
+                            order: 2
+                        },
+                        {
+                            label: 'Completed',
+                            data: data.completed,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 2,
+                            order: 2
+                        },
+                        {
+                            label: 'Average Velocity',
+                            data: Array(data.labels.length).fill(data.avgVelocity),
+                            type: 'line',
+                            borderColor: 'rgba(239, 68, 68, 0.8)',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 3,
+                            borderDash: [8, 4],
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { size: 12, weight: '600' }, padding: 15 } },
+                        title: { display: false },
+                        tooltip: { 
+                            callbacks: { 
+                                label: function(context) { 
+                                    if (context.dataset.label === 'Average Velocity') {
+                                        return data.avgLabel;
+                                    }
+                                    return context.dataset.label + ': ' + context.parsed.y; 
+                                } 
+                            } 
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            title: { display: true, text: nextgenCurrentView === 'stories' ? 'Stories' : 'Story Points', font: { size: 13, weight: '600' } }, 
+                            ticks: { stepSize: 5 } 
+                        },
+                        x: { title: { display: true, text: 'Sprint', font: { size: 13, weight: '600' } } }
+                    }
+                },
+                plugins: [{
+                    afterDatasetsDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const data = nextgenData[nextgenCurrentView];
+                        const yAxis = chart.scales.y;
+                        const xAxis = chart.scales.x;
+                        const yPos = yAxis.getPixelForValue(data.avgVelocity);
+                        
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
+                        ctx.font = 'bold 12px Arial';
+                        ctx.textAlign = 'right';
+                        ctx.fillText(data.avgLabel, xAxis.right - 10, yPos - 10);
+                        ctx.restore();
+                    }
+                }]
+            });
+        }
+
+        // Update Nextgen Chart
+        function updateNextgenChart() {
+            const data = nextgenData[nextgenCurrentView];
+            
+            nextgenChart.data.labels = data.labels;
+            nextgenChart.data.datasets[0].data = data.commitment;
+            nextgenChart.data.datasets[1].data = data.completed;
+            nextgenChart.data.datasets[2].data = Array(data.labels.length).fill(data.avgVelocity);
+            nextgenChart.options.scales.y.title.text = nextgenCurrentView === 'stories' ? 'Stories' : 'Story Points';
+            
+            nextgenChart.update();
+        }
+
+        // Create PJO Chart
+        function createPJOChart() {
+            const ctx = document.getElementById('pjoVelocityChart').getContext('2d');
+            const data = pjoData[pjoCurrentView];
+            
+            pjoChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Commitment',
+                            data: data.commitment,
+                            backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                            borderColor: 'rgba(59, 130, 246, 1)',
+                            borderWidth: 2,
+                            order: 2
+                        },
+                        {
+                            label: 'Completed',
+                            data: data.completed,
+                            backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                            borderColor: 'rgba(16, 185, 129, 1)',
+                            borderWidth: 2,
+                            order: 2
+                        },
+                        {
+                            label: 'Average Velocity',
+                            data: Array(data.labels.length).fill(data.avgVelocity),
+                            type: 'line',
+                            borderColor: 'rgba(239, 68, 68, 0.8)',
+                            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                            borderWidth: 3,
+                            borderDash: [8, 4],
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { font: { size: 12, weight: '600' }, padding: 15 } },
+                        title: { display: false },
+                        tooltip: { 
+                            callbacks: { 
+                                label: function(context) { 
+                                    if (context.dataset.label === 'Average Velocity') {
+                                        return data.avgLabel;
+                                    }
+                                    return context.dataset.label + ': ' + context.parsed.y; 
+                                } 
+                            } 
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            title: { display: true, text: pjoCurrentView === 'stories' ? 'Stories' : 'Story Points', font: { size: 13, weight: '600' } }, 
+                            ticks: { stepSize: 10 } 
+                        },
+                        x: { title: { display: true, text: 'Sprint', font: { size: 13, weight: '600' } } }
+                    }
+                },
+                plugins: [{
+                    afterDatasetsDraw: function(chart) {
+                        const ctx = chart.ctx;
+                        const data = pjoData[pjoCurrentView];
+                        const yAxis = chart.scales.y;
+                        const xAxis = chart.scales.x;
+                        const yPos = yAxis.getPixelForValue(data.avgVelocity);
+                        
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(239, 68, 68, 0.9)';
+                        ctx.font = 'bold 12px Arial';
+                        ctx.textAlign = 'right';
+                        ctx.fillText(data.avgLabel, xAxis.right - 10, yPos - 10);
+                        ctx.restore();
+                    }
+                }]
+            });
+        }
+
+        // Update PJO Chart
+        function updatePJOChart() {
+            const data = pjoData[pjoCurrentView];
+            
+            pjoChart.data.labels = data.labels;
+            pjoChart.data.datasets[0].data = data.commitment;
+            pjoChart.data.datasets[1].data = data.completed;
+            pjoChart.data.datasets[2].data = Array(data.labels.length).fill(data.avgVelocity);
+            pjoChart.options.scales.y.title.text = pjoCurrentView === 'stories' ? 'Stories' : 'Story Points';
+            
+            pjoChart.update();
+        }
+
+        // Bug Data from Jira (Actual data)
+        // Nextgen Lads: Sprint 4, Sprint 5 (No bugs found in Jira)
+        // PJO Team: Sprint 2, Sprint 3, Sprint 4, Sprint 5
+        const bugData = {
+            'all': {
+                'all': {
+                    status: { 'Open': 1, 'Closed': 6 },
+                    severity: { 'High': 3, 'Medium': 4 }
+                },
+                'nextgen': {
+                    status: {},
+                    severity: {}
+                },
+                'pjo': {
+                    status: { 'Open': 1, 'Closed': 6 },
+                    severity: { 'High': 3, 'Medium': 4 }
+                }
+            },
+            'pjo-sprint5': {
+                'all': {
+                    status: { 'Open': 1 },
+                    severity: { 'Medium': 1 }
+                },
+                'pjo': {
+                    status: { 'Open': 1 },
+                    severity: { 'Medium': 1 }
+                }
+            },
+            'pjo-sprint4': {
+                'all': {
+                    status: { 'Closed': 3 },
+                    severity: { 'Medium': 3 }
+                },
+                'pjo': {
+                    status: { 'Closed': 3 },
+                    severity: { 'Medium': 3 }
+                }
+            },
+            'pjo-sprint3': {
+                'all': {
+                    status: {},
+                    severity: {}
+                },
+                'pjo': {
+                    status: {},
+                    severity: {}
+                }
+            },
+            'pjo-sprint2': {
+                'all': {
+                    status: { 'Closed': 3 },
+                    severity: { 'High': 3 }
+                },
+                'pjo': {
+                    status: { 'Closed': 3 },
+                    severity: { 'High': 3 }
+                }
+            },
+            'nextgen-sprint5': {
+                'all': {
+                    status: {},
+                    severity: {}
+                },
+                'nextgen': {
+                    status: {},
+                    severity: {}
+                }
+            },
+            'nextgen-sprint4': {
+                'all': {
+                    status: {},
+                    severity: {}
+                },
+                'nextgen': {
+                    status: {},
+                    severity: {}
+                }
+            }
+        };
+
+        let bugStatusChart;
+        let bugSeverityChart;
+
+        // Create Bug Charts
+        function createBugCharts() {
+            const sprint = document.getElementById('bugSprintFilter').value;
+            const team = document.getElementById('bugTeamFilter').value;
+            const data = bugData[sprint] && bugData[sprint][team] ? bugData[sprint][team] : { status: {}, severity: {} };
+            
+            // Check if data is empty
+            const statusTotal = Object.values(data.status).reduce((a, b) => a + b, 0);
+            const severityTotal = Object.values(data.severity).reduce((a, b) => a + b, 0);
+            
+            // Bug Status Chart
+            const statusCtx = document.getElementById('bugStatusChart').getContext('2d');
+            
+            bugStatusChart = new Chart(statusCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: statusTotal > 0 ? Object.keys(data.status) : ['No Data'],
+                    datasets: [{
+                        data: statusTotal > 0 ? Object.values(data.status) : [1],
+                        backgroundColor: statusTotal > 0 ? [
+                            'rgba(148, 163, 184, 0.8)',  // Open - Gray
+                            'rgba(16, 185, 129, 0.8)'    // Closed - Green
+                        ] : ['rgba(226, 232, 240, 0.5)'],
+                        borderColor: 'white',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: statusTotal > 0,
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: { size: 12 },
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    if (statusTotal === 0) return [];
+                                    return data.labels.map((label, i) => {
+                                        const value = data.datasets[0].data[i];
+                                        const percentage = statusTotal > 0 ? ((value / statusTotal) * 100).toFixed(1) : 0;
+                                        return {
+                                            text: `${label}: ${value} (${percentage}%)`,
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            hidden: false,
+                                            index: i
+                                        };
+                                    });
+                                }
+                            }
+                        },
+                        tooltip: {
+                            enabled: statusTotal > 0,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    const percentage = statusTotal > 0 ? ((value / statusTotal) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value} bugs (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Bug Severity Chart
+            const severityCtx = document.getElementById('bugSeverityChart').getContext('2d');
+            
+            bugSeverityChart = new Chart(severityCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: severityTotal > 0 ? Object.keys(data.severity) : ['No Data'],
+                    datasets: [{
+                        data: severityTotal > 0 ? Object.values(data.severity) : [1],
+                        backgroundColor: severityTotal > 0 ? [
+                            'rgba(249, 115, 22, 0.8)',   // High - Orange
+                            'rgba(234, 179, 8, 0.8)'     // Medium - Yellow
+                        ] : ['rgba(226, 232, 240, 0.5)'],
+                        borderColor: 'white',
+                        borderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: severityTotal > 0,
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: { size: 12 },
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    if (severityTotal === 0) return [];
+                                    return data.labels.map((label, i) => {
+                                        const value = data.datasets[0].data[i];
+                                        const percentage = severityTotal > 0 ? ((value / severityTotal) * 100).toFixed(1) : 0;
+                                        return {
+                                            text: `${label}: ${value} (${percentage}%)`,
+                                            fillStyle: data.datasets[0].backgroundColor[i],
+                                            hidden: false,
+                                            index: i
+                                        };
+                                    });
+                                }
+                            }
+                        },
+                        tooltip: {
+                            enabled: severityTotal > 0,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    const percentage = severityTotal > 0 ? ((value / severityTotal) * 100).toFixed(1) : 0;
+                                    return `${label}: ${value} bugs (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Update center text
+            document.getElementById('statusCenterText').querySelector('.donut-center-value').textContent = statusTotal;
+            document.getElementById('severityCenterText').querySelector('.donut-center-value').textContent = severityTotal;
+            
+            // Show empty state message if no bugs
+            if (statusTotal === 0) {
+                document.getElementById('statusCenterText').querySelector('.donut-center-label').textContent = 'No Bugs Found';
+            } else {
+                document.getElementById('statusCenterText').querySelector('.donut-center-label').textContent = 'Total Bugs';
+            }
+            
+            if (severityTotal === 0) {
+                document.getElementById('severityCenterText').querySelector('.donut-center-label').textContent = 'No Bugs Found';
+            } else {
+                document.getElementById('severityCenterText').querySelector('.donut-center-label').textContent = 'Total Bugs';
+            }
+        }
+
+        // Filter Interlinking Functions
+        function updateBugSprintOptions() {
+            const teamFilter = document.getElementById('bugTeamFilter').value;
+            const sprintFilter = document.getElementById('bugSprintFilter');
+            const options = sprintFilter.options;
+            
+            // Show/hide sprint options based on team selection
+            for (let i = 0; i < options.length; i++) {
+                const option = options[i];
+                if (option.value === 'all') {
+                    option.style.display = 'block';
+                    continue;
+                }
+                
+                const optionTeam = option.getAttribute('data-team');
+                if (teamFilter === 'all' || teamFilter === optionTeam) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            }
+            
+            // Reset sprint selection if current selection is hidden
+            if (sprintFilter.selectedOptions[0].style.display === 'none') {
+                sprintFilter.value = 'all';
+            }
+        }
+
+        function updateWorkloadSprintOptions() {
+            const teamFilter = document.getElementById('workloadTeamFilter').value;
+            const sprintFilter = document.getElementById('workloadSprintFilter');
+            const options = sprintFilter.options;
+            
+            // Show/hide sprint options based on team selection
+            for (let i = 0; i < options.length; i++) {
+                const option = options[i];
+                if (option.value === 'all') {
+                    option.style.display = 'block';
+                    continue;
+                }
+                
+                const optionTeam = option.getAttribute('data-team');
+                if (teamFilter === 'all' || teamFilter === optionTeam) {
+                    option.style.display = 'block';
+                } else {
+                    option.style.display = 'none';
+                }
+            }
+            
+            // Reset sprint selection if current selection is hidden
+            if (sprintFilter.selectedOptions[0].style.display === 'none') {
+                sprintFilter.value = 'all';
+            }
+        }
+
+        // Update Bug Charts based on filters
+        function updateBugCharts() {
+            const sprintFilter = document.getElementById('bugSprintFilter').value;
+            const teamFilter = document.getElementById('bugTeamFilter').value;
+            
+            // Get data from bugData structure
+            const data = bugData[sprintFilter] && bugData[sprintFilter][teamFilter] 
+                ? bugData[sprintFilter][teamFilter] 
+                : { status: {}, severity: {} };
+            
+            // Check if data is empty
+            const statusTotal = Object.values(data.status).reduce((a, b) => a + b, 0);
+            const severityTotal = Object.values(data.severity).reduce((a, b) => a + b, 0);
+            
+            // Update Status Chart
+            bugStatusChart.data.labels = statusTotal > 0 ? Object.keys(data.status) : ['No Data'];
+            bugStatusChart.data.datasets[0].data = statusTotal > 0 ? Object.values(data.status) : [1];
+            bugStatusChart.data.datasets[0].backgroundColor = statusTotal > 0 ? [
+                'rgba(148, 163, 184, 0.8)',  // Open - Gray
+                'rgba(16, 185, 129, 0.8)'    // Closed - Green
+            ] : ['rgba(226, 232, 240, 0.5)'];
+            bugStatusChart.options.plugins.legend.display = statusTotal > 0;
+            bugStatusChart.options.plugins.tooltip.enabled = statusTotal > 0;
+            bugStatusChart.update();
+            document.getElementById('statusCenterText').querySelector('.donut-center-value').textContent = statusTotal;
+            document.getElementById('statusCenterText').querySelector('.donut-center-label').textContent = statusTotal === 0 ? 'No Bugs Found' : 'Total Bugs';
+            
+            // Update Severity Chart
+            bugSeverityChart.data.labels = severityTotal > 0 ? Object.keys(data.severity) : ['No Data'];
+            bugSeverityChart.data.datasets[0].data = severityTotal > 0 ? Object.values(data.severity) : [1];
+            bugSeverityChart.data.datasets[0].backgroundColor = severityTotal > 0 ? [
+                'rgba(249, 115, 22, 0.8)',   // High - Orange
+                'rgba(234, 179, 8, 0.8)'     // Medium - Yellow
+            ] : ['rgba(226, 232, 240, 0.5)'];
+            bugSeverityChart.options.plugins.legend.display = severityTotal > 0;
+            bugSeverityChart.options.plugins.tooltip.enabled = severityTotal > 0;
+            bugSeverityChart.update();
+            document.getElementById('severityCenterText').querySelector('.donut-center-value').textContent = severityTotal;
+            document.getElementById('severityCenterText').querySelector('.donut-center-label').textContent = severityTotal === 0 ? 'No Bugs Found' : 'Total Bugs';
+        }
+
+        // Workload Distribution Data (from actual Jira queries - Stories and Spikes only)
+        const workloadData = {
+            'pjo-sprint2': {
+                'Sandeep Kumar Maurya': { points: 5, count: 3 },
+                'Hemant Yadav': { points: 7, count: 2 },
+                'Nilam Pal': { points: 6, count: 2 },
+                'Swetha Parupati': { points: 8, count: 1 },
+                'Gundla Sateesh': { points: 8, count: 1 },
+                'Beesu Sagar': { points: 7, count: 2 },
+                'Daivat Dharmik': { points: 3, count: 1 }
+            },
+            'pjo-sprint3': {
+                'Daivat Dharmik': { points: 5, count: 1 },
+                'Sandeep Kumar Maurya': { points: 9, count: 3 },
+                'Hemant Yadav': { points: 2, count: 1 },
+                'Nilam Pal': { points: 5, count: 2 },
+                'Swetha Parupati': { points: 9, count: 3 },
+                'Gundla Sateesh': { points: 5, count: 2 }
+            },
+            'pjo-sprint4': {
+                'Daivat Dharmik': { points: 6, count: 2 },
+                'Sandeep Kumar Maurya': { points: 9, count: 3 },
+                'Hemant Yadav': { points: 9, count: 3 },
+                'Nilam Pal': { points: 6, count: 2 },
+                'Swetha Parupati': { points: 6, count: 2 },
+                'Gundla Sateesh': { points: 4, count: 2 }
+            },
+            'pjo-sprint5': {
+                'Sandeep Kumar Maurya': { points: 8, count: 2 },
+                'Hemant Yadav': { points: 6, count: 2 },
+                'Nilam Pal': { points: 6, count: 2 },
+                'Swetha Parupati': { points: 4, count: 2 },
+                'Gundla Sateesh': { points: 6, count: 2 },
+                'Daivat Dharmik': { points: 6, count: 3 },
+                'Bhawna Makde': { points: 3, count: 1 },
+                'Harika Motla': { points: 3, count: 1 }
+            },
+            'nextgen-sprint4': {
+                'Girish Ingle': { points: 11, count: 2 },
+                'Akshay Madhav Bartakke': { points: 3, count: 1 },
+                'Radhika Kalla': { points: 2, count: 1 },
+                'Ajay Dharam': { points: 1, count: 1 }
+            },
+            'nextgen-sprint5': {
+                'Girish Ingle': { points: 9, count: 3 },
+                'Akshay Madhav Bartakke': { points: 8, count: 3 },
+                'Radhika Kalla': { points: 7, count: 3 },
+                'Ajay Dharam': { points: 5, count: 2 }
+            }
+        };
+
+        let workloadChart;
+
+        function createWorkloadChart() {
+            const ctx = document.getElementById('workloadChart').getContext('2d');
+            
+            workloadChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        data: [],
+                        backgroundColor: [
+                            'rgba(59, 130, 246, 0.8)',   // Blue
+                            'rgba(16, 185, 129, 0.8)',   // Green
+                            'rgba(249, 115, 22, 0.8)',   // Orange
+                            'rgba(139, 92, 246, 0.8)',   // Purple
+                            'rgba(236, 72, 153, 0.8)',   // Pink
+                            'rgba(234, 179, 8, 0.8)',    // Yellow
+                            'rgba(20, 184, 166, 0.8)',   // Teal
+                            'rgba(239, 68, 68, 0.8)',    // Red
+                            'rgba(168, 85, 247, 0.8)',   // Violet
+                            'rgba(34, 197, 94, 0.8)',    // Lime
+                            'rgba(251, 146, 60, 0.8)',   // Amber
+                            'rgba(99, 102, 241, 0.8)'    // Indigo
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                padding: 15,
+                                font: { size: 12 },
+                                generateLabels: function(chart) {
+                                    const data = chart.data;
+                                    if (data.labels.length && data.datasets.length) {
+                                        return data.labels.map((label, i) => {
+                                            const value = data.datasets[0].data[i];
+                                            const total = data.datasets[0].data.reduce((a, b) => a + b, 0);
+                                            const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0;
+                                            return {
+                                                text: `${label}: ${value} (${percentage}%)`,
+                                                fillStyle: data.datasets[0].backgroundColor[i],
+                                                hidden: false,
+                                                index: i
+                                            };
+                                        });
+                                    }
+                                    return [];
+                                }
+                            }
+                        },
+                        tooltip: {
+                            enabled: true,
+                            callbacks: {
+                                label: function(context) {
+                                    const label = context.label || '';
+                                    const value = context.parsed;
+                                    const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                    const percentage = ((value / total) * 100).toFixed(1);
+                                    const metric = document.getElementById('workloadMetricToggle').value;
+                                    const unit = metric === 'points' ? 'SP' : 'stories';
+                                    return `${label}: ${value} ${unit} (${percentage}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateWorkloadChart() {
+            const sprintFilter = document.getElementById('workloadSprintFilter').value;
+            const teamFilter = document.getElementById('workloadTeamFilter').value;
+            const metricType = document.getElementById('workloadMetricToggle').value;
+            
+            let filteredData = {};
+            
+            // Filter by sprint and team
+            if (sprintFilter === 'all') {
+                // Aggregate all sprints for selected team
+                Object.keys(workloadData).forEach(sprint => {
+                    if (teamFilter === 'all' || 
+                        (teamFilter === 'pjo' && sprint.startsWith('pjo-')) ||
+                        (teamFilter === 'nextgen' && sprint.startsWith('nextgen-'))) {
+                        Object.keys(workloadData[sprint]).forEach(assignee => {
+                            if (!filteredData[assignee]) {
+                                filteredData[assignee] = { points: 0, count: 0 };
+                            }
+                            filteredData[assignee].points += workloadData[sprint][assignee].points;
+                            filteredData[assignee].count += workloadData[sprint][assignee].count;
+                        });
+                    }
+                });
+            } else {
+                filteredData = workloadData[sprintFilter] || {};
+            }
+            
+            // Extract values based on metric type
+            const assignees = Object.keys(filteredData);
+            const values = assignees.map(assignee => {
+                const data = filteredData[assignee];
+                // Use story points if available and metric is points, otherwise use count
+                if (metricType === 'points') {
+                    return data.points > 0 ? data.points : data.count;
+                } else {
+                    return data.count;
+                }
+            });
+            
+            const total = values.reduce((a, b) => a + b, 0);
+            
+            // Update chart
+            if (total > 0) {
+                workloadChart.data.labels = assignees;
+                workloadChart.data.datasets[0].data = values;
+                workloadChart.options.plugins.legend.display = true;
+                workloadChart.options.plugins.tooltip.enabled = true;
+                workloadChart.update();
+                
+                // Update center text
+                const unit = metricType === 'points' ? 'SP' : 'Stories';
+                document.getElementById('workloadCenterValue').textContent = total;
+                document.getElementById('workloadCenterLabel').textContent = `Total ${unit}`;
+                document.getElementById('workloadEmptyState').style.display = 'none';
+                document.querySelector('#workloadChart').parentElement.style.display = 'block';
+            } else {
+                // Show empty state
+                document.getElementById('workloadEmptyState').style.display = 'block';
+                document.querySelector('#workloadChart').parentElement.style.display = 'none';
+            }
+            
+            // Update title
+            const sprintName = document.getElementById('workloadSprintFilter').options[document.getElementById('workloadSprintFilter').selectedIndex].text;
+            const teamName = document.getElementById('workloadTeamFilter').options[document.getElementById('workloadTeamFilter').selectedIndex].text;
+            document.getElementById('workloadChartTitle').textContent = `${sprintName} - ${teamName}`;
+        }
+
+        // Initialize charts on page load
+        createNextgenChart();
+        createPJOChart();
+        createBugCharts();
+        createWorkloadChart();
+        
+        // Initialize filter interlinking
+        updateBugSprintOptions();
+        updateWorkloadSprintOptions();
+        
+        // Update charts with initial filter values
+        updateBugCharts();
+        updateWorkloadChart();
+
+        // ============================================
+        // DYNAMIC DATA CONFIGURATION
+        // ============================================
+
+        // Update this URL to your backend server
+        const API_BASE_URL = 'http://localhost:3000/api';  // For local testing
+        // const API_BASE_URL = 'https://your-dashboard-api.herokuapp.com/api';  // For production
+
+        // Sprint IDs mapping
+        const SPRINT_IDS = {
+            'pjo-sprint2': '28263',
+            'pjo-sprint3': '29088',
+            'pjo-sprint4': '30361',
+            'pjo-sprint5': '30381',
+            'nextgen-sprint4': '30383',
+            'nextgen-sprint5': '30366'
+        };
+
+        // ============================================
+        // FETCH FUNCTIONS
+        // ============================================
+
+        async function fetchLiveWorkloadData(sprintKey) {
+            const sprintId = SPRINT_IDS[sprintKey];
+            if (!sprintId) return null;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/sprint-workload/${sprintId}`);
+                if (!response.ok) throw new Error('Failed to fetch');
+                return await response.json();
+            } catch (error) {
+                console.error(`Error fetching workload for ${sprintKey}:`, error);
+                return null;
+            }
+        }
+
+        async function fetchLiveBugData(sprintKey) {
+            const sprintId = SPRINT_IDS[sprintKey];
+            if (!sprintId) return null;
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}/bugs/${sprintId}`);
+                if (!response.ok) throw new Error('Failed to fetch');
+                return await response.json();
+            } catch (error) {
+                console.error(`Error fetching bugs for ${sprintKey}:`, error);
+                return null;
+            }
+        }
+
+        async function fetchLiveEpicProgress(epicKey) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/epic-progress/${epicKey}`);
+                if (!response.ok) throw new Error('Failed to fetch');
+                return await response.json();
+            } catch (error) {
+                console.error(`Error fetching epic ${epicKey}:`, error);
+                return null;
+            }
+        }
+
+        // ============================================
+        // REFRESH DASHBOARD WITH LIVE DATA
+        // ============================================
+
+        async function refreshDashboardData() {
+            console.log('🔄 Refreshing dashboard with live data...');
+            
+            // Show loading indicator
+            const refreshBtn = document.querySelector('button[onclick="location.reload()"]');
+            if (refreshBtn) {
+                refreshBtn.textContent = '⏳ Loading...';
+                refreshBtn.disabled = true;
+            }
+            
+            try {
+                // Fetch active sprint data (most important)
+                const [pjoSprint5Workload, nextgenSprint5Workload, pjoSprint5Bugs] = await Promise.all([
+                    fetchLiveWorkloadData('pjo-sprint5'),
+                    fetchLiveWorkloadData('nextgen-sprint5'),
+                    fetchLiveBugData('pjo-sprint5')
+                ]);
+                
+                // Update workload data if fetched successfully
+                if (pjoSprint5Workload) {
+                    workloadData['pjo-sprint5'] = pjoSprint5Workload;
+                    console.log('✅ Updated PJO Sprint 5 workload');
+                }
+                
+                if (nextgenSprint5Workload) {
+                    workloadData['nextgen-sprint5'] = nextgenSprint5Workload;
+                    console.log('✅ Updated Nextgen Sprint 5 workload');
+                }
+                
+                // Update bug data if fetched successfully
+                if (pjoSprint5Bugs) {
+                    bugData['pjo-sprint5']['pjo'] = pjoSprint5Bugs;
+                    bugData['pjo-sprint5']['all'] = pjoSprint5Bugs;
+                    console.log('✅ Updated PJO Sprint 5 bugs');
+                }
+                
+                // Refresh charts
+                updateWorkloadChart();
+                updateBugCharts();
+                
+                // Update timestamp
+                document.getElementById('lastRefreshed').textContent = new Date().toLocaleString('en-GB', {
+                    day: '2-digit', month: 'short', year: 'numeric', 
+                    hour: '2-digit', minute: '2-digit', hour12: false
+                });
+                
+                console.log('✅ Dashboard refreshed successfully!');
+                
+            } catch (error) {
+                console.error('❌ Error refreshing dashboard:', error);
+                alert('Failed to refresh data. Please check console for details.');
+            } finally {
+                // Restore refresh button
+                if (refreshBtn) {
+                    refreshBtn.textContent = '🔄 Refresh Data';
+                    refreshBtn.disabled = false;
+                }
+            }
+        }
+
+        // ============================================
+        // AUTO-REFRESH SETUP
+        // ============================================
+
+        // Refresh on page load
+        window.addEventListener('load', () => {
+            console.log('📊 Dashboard loaded, fetching live data...');
+            refreshDashboardData();
+        });
+
+        // Auto-refresh every 5 minutes
+        setInterval(refreshDashboardData, 5 * 60 * 1000);
+
+        // Update refresh button to use new function
+        document.addEventListener('DOMContentLoaded', () => {
+            const refreshBtn = document.querySelector('button[onclick="location.reload()"]');
+            if (refreshBtn) {
+                refreshBtn.onclick = (e) => {
+                    e.preventDefault();
+                    refreshDashboardData();
+                };
+            }
+        });
+
+        console.log('🚀 Dynamic data module loaded!');
+    </script>
+</body>
+</html>
